@@ -1,0 +1,21 @@
+export type Quality={scale:number,reflections:number,shadows:boolean,range:number,rain:number,post:boolean,adaptive:boolean}
+export const presets:Quality[]=[
+ {scale:.72,reflections:1,shadows:true,range:240,rain:1,post:false,adaptive:true},
+ {scale:.85,reflections:2,shadows:true,range:340,rain:2,post:true,adaptive:true},
+ {scale:1,reflections:2,shadows:true,range:440,rain:2,post:true,adaptive:true},
+ {scale:1,reflections:3,shadows:true,range:600,rain:3,post:true,adaptive:false}
+]
+export const defaults={...presets[2],preset:2,fov:65,limit:60,density:3,weather:0,volume:.65,engine:.7,fx:.65,music:.26,radio:1,mirror:true,shake:.52}
+export type Settings=typeof defaults
+export const names=['Низкие','Средние','Высокие','Ультра']
+export function newSettings(){
+ const data:Settings={...defaults}
+ try{
+  const raw=JSON.parse(localStorage.getItem('hr:options')??'null')
+  for(const [k,v] of Object.entries(defaults)){
+   if(raw&&typeof raw[k]===typeof v&&(typeof v==='boolean'||Number.isFinite(raw[k])))Object.assign(data,{[k]:raw[k]})
+  }
+ }catch{}
+ return data
+}
+export function saveSettings(s:Settings){try{localStorage.setItem('hr:options',JSON.stringify(s))}catch{}}
