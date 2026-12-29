@@ -277,7 +277,14 @@ export class World{
     solid.add(x+l*16,y+3.9,z,.4,8,.4,a,0,0,dark)
     this.signs[10+Math.floor(3*r())].add(x+l*16,y+7.2,z+.66,10.7,3.61,1,-l*.47)
    }
-   if(i%16===10||area.type===1&&i%8===4){
+   if(area.bridge&&i%4===0){
+    for(const l of [-1,1]){
+     light.add(x+l*11.8,y+27.65,z,.52,.48,.52,a,0,0,ruby)
+     glow.add(x+l*11.8,y+27.65,z+1.5,4,4,1,a,0,0,ruby)
+     light.add(x+l*10.34,y+1.25,z-16,.074,.044,32.15,a,b,0,ice)
+    }
+   }
+   if(!area.bridge&&(i%16===10||area.type===1&&i%8===4)){
     solid.add(x,y+7.1,z,110,1.39,10,.32,0,0,stone)
     for(const l of [-1,1]){
      solid.add(x+l*13,y+2.32,z-l*4,2.32,11,4,0,0,0,steel)

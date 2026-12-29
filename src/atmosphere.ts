@@ -144,7 +144,7 @@ export class Pavement{
        float z=dot(q,normalize(-v));
        float dx=length(q+normalize(v)*z);
        float light=exp(-dx*(7.-clamp(z*.36,0.,3.)))*smoothstep(-.5,.52,z)*(1.-smoothstep(0.,min(12.,length(v)),z));
-       col+=vec3(1.,.007,.002)*light*l.w*spec*(.65+n.g);
+       col+=vec3(1.32,.012,.004)*light*l.w*spec*(.72+n.g);
       }
       if(parking<.5){
        float line=abs(abs(x)-min(8.15,abs(x)+.95));
