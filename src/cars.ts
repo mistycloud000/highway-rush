@@ -21,7 +21,8 @@ const taxi=lit(0xffffff,1,{map:canvas(256,64,c=>{
 })})
 export const heroPaint=pbr(0x526683,.217,.73,{envMapIntensity:1.54,side:T.DoubleSide})
 const shell=pbr(0xffffff,.29,.64,{side:T.DoubleSide})
-function wheel(g:T.Group,x:number,z:number,r:number,hero:boolean){
+const rimFinishes=[alloy,pbr(0x31343e,.3,.74),pbr(0xcd904f,.259,.81)]
+function wheel(g:T.Group,x:number,z:number,r:number,hero:boolean,style=0){
  const s=Math.sign(x),h=group(g,x,r,z)
  cyl(h,rubber,0,0,0,r,.235,'x',hero?48:16)
  cyl(h,rims,.122*s,0,0,r*.79,.009,'x',hero?48:16)
@@ -31,21 +32,23 @@ function wheel(g:T.Group,x:number,z:number,r:number,hero:boolean){
    const a=TAU*j/5
    box(h,rimMat,.136*s,r*.39*Math.cos(a),r*.39*Math.sin(a),.014,r*.67,.043).rotation.x=a+.17
   }
-  return
+  return h
  }
- for(const [rad,thick,mat] of [[.85,.042,rubber],[.78,.014,alloy],[.68,.023,black]] as const)
+ const finish=rimFinishes[style]
+ for(const [rad,thick,mat] of [[.85,.042,rubber],[.78,.014,finish],[.68,.023,black]] as const)
   ring(h,mat,s*.116,0,0,r*rad,thick).rotation.y=Math.PI/2
  cyl(h,trim,.129*s,0,0,r*.61,.01,'x',40)
- box(h,lens,.14*s,.018,.14,.04,.23,.083,.02)
- for(let i=0;i<10;i++){
-  const a=i*TAU/10
-  box(h,alloy,.153*s,Math.cos(a)*r*.46,Math.sin(a)*r*.46,.03,.204,.023,.007).rotation.x=a+.19
-  box(h,rims,.155*s,Math.cos(a+.15)*r*.51,Math.sin(a+.15)*r*.51,.029,.19,.021).rotation.x=a-.05
+ const count=[10,5,14][style]
+ for(let i=0;i<count;i++){
+  const a=i*TAU/count
+  box(h,finish,.153*s,Math.cos(a)*r*.46,Math.sin(a)*r*.46,.03,.214,style===1?.073:.023,.007).rotation.x=a+(style===1?.05:.19)
+  if(style===0)box(h,rims,.155*s,Math.cos(a+.15)*r*.51,Math.sin(a+.15)*r*.51,.029,.19,.021).rotation.x=a-.05
   cyl(h,black,.14*s,Math.cos(a)*.172,Math.sin(a)*.172,.007,.006,'x',8)
  }
  cyl(h,alloy,.16*s,0,0,.064,.038,'x')
  cyl(h,black,.181*s,0,0,.043,.009,'x')
  for(let i=0;i<5;i++)cyl(h,rims,.185*s,Math.cos(i*1.257)*.052,Math.sin(i*1.257)*.052,.008,.01,'x',8)
+ return h
 }
 function vehicle(type:number,hero=false,low=false){
  const g=new T.Group(),paint=hero?heroPaint:shell
@@ -145,7 +148,7 @@ function vehicle(type:number,hero=false,low=false){
      if(hero)pipe(g,trim,[[k*.913,h+.015,z],[k*.941,h-.156,z],[k*.928,.433,z-.07],[k*.905,.24,z-.12]],.0045,12)
     }
    }
-   wheel(g,k*.818,-1.46,rw,hero);wheel(g,k*.818,1.46,rw,hero)
+   if(!hero){wheel(g,k*.818,-1.46,rw,false);wheel(g,k*.818,1.46,rw,false)}
   }
   const sy=truck?.49:h-.157
   box(g,lens,k*.579,sy,2.387,.51,.153,.064,low?0:.03)
@@ -215,6 +218,16 @@ function vehicle(type:number,hero=false,low=false){
 }
 export function heroCar(parent:T.Object3D){
  const g=group(parent);g.add(vehicle(0,true))
+ const wheels=[0,1,2].map(style=>{
+  const set=group(g)
+  const one=bake(wheel(set,-.816,-1.46,.346,true,style))
+  for(const [x,z] of [[-.816,1.46],[.816,-1.46],[.816,1.46]]){
+   const o=one.clone();o.position.set(x,.346,z)
+   if(x>0)o.scale.x=-1
+   set.add(o)
+  }
+  return set
+ })
  const tail=lit(0xff0e01,1.32,{...additive,opacity:.69})
  for(const k of [-1,1]){
   panel(g,tail,k*.578,.815,2.46,1.24,.72)
@@ -223,7 +236,7 @@ export function heroCar(parent:T.Object3D){
  const stop=box(g,red,0,.823,2.439,.47,.025,.006)
  const shade=panel(g,ao,0,.019,0,3.62,6.6);shade.rotation.x=-Math.PI/2
  const turns=[-1,1].map(k=>box(g,yellow,k*.764,.79,2.44,.128,.051,.014))
- return {g,stop,shade,tail,turns}
+ return {g,stop,shade,tail,turns,wheels}
 }
 type Draw={b:Batch,paint:boolean}
 const colors=palette.map(c=>new T.Color(c)),redLight=new T.Color(0xff0801),orange=new T.Color(0xff7700),ice=new T.Color(0xcdedff)

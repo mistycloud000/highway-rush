@@ -161,7 +161,7 @@ export class Pavement{
   for(let i=0;i<a.count;i++)b.setXY(i,a.getX(i)+1.95,-a.getZ(i))
   this.lot=mesh(scene,parking,this.mat);this.lot.renderOrder=-2
  }
- update(d:Drive,menu:boolean,cfg:Settings,fog:T.FogExp2){
+ update(d:Drive,menu:boolean,cfg:Settings,fog:T.FogExp2,rotation:number){
   this.ground.visible=!menu;this.lot.visible=menu
   const u=this.mat.uniforms,k=d.track.seed
   if(!menu&&(Math.floor(d.s/48)!==this.start||this.key!==k)){
@@ -181,7 +181,10 @@ export class Pavement{
   lights.forEach(l=>l.w=0)
   if(menu){
    u.car.value.set(0,0,0)
-   lights[0].set(-.58,2.44,0,1.9);lights[1].set(.58,2.44,0,1.9)
+   const ca=Math.cos(rotation),sa=Math.sin(rotation)
+   u.axis.value=-rotation
+   lights[0].set(-.58*ca+2.44*sa,2.44*ca+.58*sa,0,1.9)
+   lights[1].set(.58*ca+2.44*sa,2.44*ca-.58*sa,0,1.9)
   }else{
    u.car.value.set(pathX(d.s,k)+d.x,pathY(d.s,k),-d.s)
    let i=0

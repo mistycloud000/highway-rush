@@ -1,0 +1,46 @@
+.mainNav{margin-top:4.5vh;gap:.37vh}
+.mainItem:not(.primary){height:clamp(30px,5.8vh,80px)}
+.garageView{position:absolute;inset:0;touch-action:none;cursor:grab}
+.garageView:active{cursor:grabbing}
+.workshop{position:absolute;left:0;top:0;bottom:0;width:38%;background:linear-gradient(90deg,#05080efc 0%,#050911e8 74%,#05091100);padding:4.7vh 5vw;pointer-events:none}
+.workshop>*{pointer-events:auto}
+.workshop .sheetTop{margin:0}
+.workshopBody{margin-top:13vh}
+.workshop h1{margin:.1em 0;font-weight:900;transform:skewX(-12deg);font-size:clamp(46px,6vw,102px);letter-spacing:-.055em}
+.workshop h1 em{color:var(--acid);font-style:normal}
+.specs,.swatches,.paintTitle,.orbit{display:flex;align-items:center;justify-content:space-between}
+.specs{padding:1.4vh 0 3.3vh;border-bottom:1px solid var(--line);margin-bottom:3.6vh;gap:1em}
+.specs>div{display:grid;gap:.22em;text-transform:uppercase;letter-spacing:.06em;font-size:.84em;color:#c8d4e1}
+.specs b{font-size:2em;letter-spacing:0;color:white;transform:skewX(-9deg)}
+.paintTitle,.workshop .adjust{font-size:1.07rem}
+.swatches{margin:1.5em 0 1.3em;gap:.5em}
+.swatches button{background:linear-gradient(150deg,#ffffff9a,transparent 42%,#0004),var(--paint);border:1px solid #ffffff3b;transform:skew(-10deg);justify-content:center;aspect-ratio:.85;flex:1}
+.swatches [aria-pressed=true]{outline:2px solid var(--acid);outline-offset:3px}
+.swatches button .ico{filter:drop-shadow(0 1px 3px #000);color:white}
+.workshop .primary{width:100%;padding:1.15em 1.6em;margin-top:4vh}
+.workshop .picker{width:72%}
+.orbit{position:absolute;bottom:7vh;left:69%;translate:-50% 0;color:white;background:#050812bf;gap:1em;text-transform:uppercase;font-size:.86rem;letter-spacing:.15em;font-weight:700}
+.orbit button{width:3.5em;height:3.5em;justify-content:center}
+.orbit button span{display:none}
+@media(max-aspect-ratio:6/5){
+ .workshop{width:100%;padding:3vh 6vw;background:linear-gradient(0deg,#050913 26%,transparent 56%,transparent 85%,#040913aa)}
+ .workshopBody{position:absolute;left:6vw;right:6vw;bottom:4vh}
+ .workshop h1{font-size:5vh}
+ .workshop .micro{margin:0}
+ .specs{display:none}
+ .swatches{margin:1.9vh 0}
+ .swatches button{max-height:5vh}
+ .workshop .primary{margin-top:2vh}
+ .orbit{left:50%;bottom:44%}
+}
+@media(max-height:570px) and (orientation:landscape){
+ .mainItem:not(.primary){height:7.2vh;min-height:21px}
+ .workshop{width:42%;padding:3vh 4vw}
+ .workshopBody{margin-top:3vh}
+ .workshop h1{font-size:8vh}
+ .workshop .micro,.workshop .mini,.specs{display:none}
+ .swatches{margin:.85em 0}
+ .workshop .primary{padding:.81em 1.1em;margin-top:2.5vh}
+ .workshop .adjust{font-size:13px}
+ .workshop .picker{width:80%}
+}

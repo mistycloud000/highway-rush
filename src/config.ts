@@ -5,7 +5,9 @@ export const presets:Quality[]=[
  {scale:1,reflections:2,shadows:true,range:440,rain:2,post:true,adaptive:true},
  {scale:1,reflections:3,shadows:true,range:600,rain:3,post:true,adaptive:false}
 ]
-export const defaults={...presets[2],preset:2,fov:65,limit:60,density:3,weather:0,volume:.65,engine:.7,fx:.65,music:.26,radio:1,mirror:true,shake:.52}
+export const paints=[['Стальной синий',0x526683],['Графит',0x252833],['Ледяной белый',0xdce3ed],['Гранат',0x991829],['Британский зелёный',0x165548],['Медный закат',0xce5424],['Электрик',0x194fbb],['Лайм',0xb7eb19]] as const
+export const wheelNames=['Серебро · 10 спиц','Графит · 5 спиц','Бронза · 14 спиц']
+export const defaults={...presets[2],paint:0,wheel:0,preset:2,fov:65,limit:60,density:3,weather:0,volume:.65,engine:.7,fx:.65,music:.26,radio:1,mirror:true,shake:.52}
 export type Settings=typeof defaults
 export const names=['Низкие','Средние','Высокие','Ультра']
 export function newSettings(){

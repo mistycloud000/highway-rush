@@ -1,9 +1,9 @@
 import {icon,logo,mini,html} from './glyphs.ts'
 import {achievements,clock,fmt,km,Profile,type Result,recordId} from './profile.ts'
 import {Drive,type Track,weatherNames,volumes,modes,today,clamp,zone} from './sim.ts'
-import {type Settings,names} from './config.ts'
+import {type Settings,names,paints,wheelNames} from './config.ts'
 import type {AudioSystem} from './audio.ts'
-export type Screen='home'|'setup'|'challenge'|'options'|'badges'|'stats'|'run'|'pause'|'results'
+export type Screen='home'|'garage'|'setup'|'challenge'|'options'|'badges'|'stats'|'run'|'pause'|'results'
 export interface State {
  screen:Screen
  cfg:Settings
@@ -23,7 +23,7 @@ const descriptions=[
  'Наберите максимум очков за 180 секунд. За 12 обгонов получите ещё 2 000 очков.',
  'Одна трасса для всех. У вас 180 секунд. За 12 обгонов получите ещё 2 000 очков.'
 ]
-const mainItems=[['setup','start','Начать заезд'],['challenge','trophy','Испытания'],['stats','stats','Статистика'],['badges','badge','Достижения'],['options','gear','Настройки']]
+const mainItems=[['setup','start','Начать заезд'],['garage','garage','Гараж'],['challenge','trophy','Испытания'],['stats','stats','Статистика'],['badges','badge','Достижения'],['options','gear','Настройки']]
 const button=(id:string,label:string,glyph='',cls='')=>`<button type="button" class="${cls}" data-do="${id}">${glyph?icon(glyph):''}<span>${label}</span></button>`
 const action=(id:string,label:string)=>`<button type="button" class="primary" data-do="${id}"><span>${label}</span>${icon('arrow')}</button>`
 const back=button('back','Назад','back','back')
@@ -54,6 +54,22 @@ function home(u:State){
  <div class="help"><kbd>↑</kbd><kbd>↓</kbd> Выбор <kbd>Enter</kbd> Подтвердить</div>
  <div class="musicBar">${button('radio',html(u.audio.title),u.cfg.radio?'radio':'mute','radio') }<i></i><button data-do="full" aria-label="На весь экран" title="На весь экран · F">${icon('expand')}</button></div>
  </footer>`
+}
+function garage(u:State){
+ const c=u.cfg
+ return `<div class="garageView" aria-label="Осмотр машины"></div>
+ <section class="workshop">
+ <div class="sheetTop">${back}${mini}</div>
+ <div class="workshopBody">
+ ${bits('Гараж  /  Спортивный седан')}
+ <h1>R8 <em>S</em></h1>
+ <div class="specs"><div><b>283</b>км/ч</div><div><b>4,5</b>с до 100</div><div><b>8</b>передач</div></div>
+ <div class="paintTitle">Цвет кузова <strong>${paints[c.paint][0]}</strong></div>
+ <div class="swatches">${paints.map(([title,color],i)=>`<button data-do="paint:${i}" title="${title}" aria-label="${title}" aria-pressed="${i===c.paint}" style="--paint:#${color.toString(16).padStart(6,'0')}">${i===c.paint?icon('check'):''}</button>`).join('')}</div>
+ ${stepper('wheel','Диски',wheelNames[c.wheel])}
+ ${action('setup','Начать заезд')}
+ </div></section>
+ <div class="orbit">${button('turnLeft','','prev')}<span>Обзор 360°</span>${button('turnRight','','next')}</div>`
 }
 function setup(u:State,challenge:boolean){
  const c=u.cfg,day=today(),friend=u.friend,t:Track=u.mode===4&&friend?friend:day
@@ -137,6 +153,7 @@ function hud(){
 export function layout(u:State){
  const s=u.screen
  if(s==='run')return hud()
+ if(s==='garage')return garage(u)
  if(s==='home')return home(u)
  const title={setup:'Начать заезд',challenge:'Испытания',stats:'Статистика',badges:'Достижения',options:'Настройки',pause:'Пауза',results:'Итоги заезда'}[s]
  const body={setup:()=>setup(u,false),challenge:()=>setup(u,true),stats,badges,options,pause,results}[s](u)

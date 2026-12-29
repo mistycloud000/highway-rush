@@ -1,4 +1,5 @@
 const icons:Record<string,string>={
+ garage:'M2 20V8l10-5 10 5v12M6 20V10h12v10M6 14h12M6 17h12',
  start:'M5 19V4m0 1c4-4 9 4 15 0v10c-5 4-10-4-15 0M10 5v10m5-9v10M5 10c6-3 9 4 15 0',
  trophy:'M7 4h10v5c0 4-2 6-5 6s-5-2-5-6V4Zm0 2H3c0 4 1 6 5 6m9-6h4c0 4-1 6-5 6m-4 3v5m-4 0h8',
  stats:'M4 20V10h3v10H4Zm7 0V4h3v16h-3Zm7 0V7h3v13h-3Z',

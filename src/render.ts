@@ -6,7 +6,7 @@ import {heroCar,Fleet,heroPaint} from './cars.ts'
 import {World} from './city.ts'
 import {Cockpit} from './cabin.ts'
 import {Finish,Rain,target} from './post.ts'
-import {type Settings} from './config.ts'
+import {type Settings,paints} from './config.ts'
 
 export class Graphics{
  gl:T.WebGLRenderer
@@ -32,6 +32,7 @@ export class Graphics{
  parkingLight=new T.PointLight(0xbde1ff,0,17,2)
  hood=group(this.scene)
  cfg:Settings
+ garage=false;angle=0;targetAngle=0
  frame=0;view=0;zoom=0;time=0;auto=1;slow=0;fast=0;sizeKey='';avgFrame=1/60
  yaw=0;look=0;goalYaw=0;goalLook=0;exposure=1;calls=0;tris=0
  constructor(canvas:HTMLCanvasElement,settings:Settings){
@@ -83,7 +84,11 @@ export class Graphics{
    const factor=clamp(1.7/w,1,2.15)
    cam.position.set((-4.95+.51*p)*factor,1.28+Math.sin(t*.149)*.16,(5.9+.43*p)*factor)
    cam.fov=w<1.2?51:40
-   cam.lookAt(-1.17,1.095,-.772)
+   if(this.garage){
+    cam.position.set(-5.42*factor,1.34,6.34*factor)
+    cam.lookAt(-1.35,w<1.15?-1.34:.98,-1.05)
+    if(w<1.15){cam.position.set(-5.6*factor,1.42,6.5*factor);cam.lookAt(0,-1.13*factor,0)}
+   }else cam.lookAt(-1.17,1.095,-.772)
   }else{
    const v=d.v*.000035*c.shake,shake=(Math.sin(t*39)+Math.sin(t*74))*(v+d.impact*.017*c.shake)
    const vp=c.fov+this.zoom+clamp((1.55-cam.aspect)*16,0,17)
@@ -114,8 +119,14 @@ export class Graphics{
   this.parkingLight.intensity=menu?102:0
   this.plaza.root.visible=menu;this.city.root.visible=this.traffic.visible=!menu
   this.hero.g.visible=menu||third;this.hood.visible=!menu&&this.view===1
+  heroPaint.color.setHex(paints[c.paint]?.[1]??paints[0][1])
+  this.hero.wheels.forEach((set,i)=>{
+   set.visible=c.wheel===i
+   if(set.visible)for(const wheel of set.children)wheel.rotation.x=menu?0:-s/.346
+  })
   if(menu){
-   this.hero.g.position.set(0,0,0);this.hero.g.rotation.set(0,0,0)
+   this.angle=damp(this.angle,this.garage?this.targetAngle:0,9,dt)
+   this.hero.g.position.set(0,0,0);this.hero.g.rotation.set(0,this.angle,0)
    this.plaza.update(d,c.range,fog)
   }else{
    this.city.update(d,c.range,fog);this.fleet.update(d,c.range,c.shadows,rain)
@@ -124,7 +135,7 @@ export class Graphics{
   }
   this.hero.shade.visible=c.shadows;this.hero.stop.visible=!menu&&d.accel< -3;this.hero.tail.opacity=this.hero.stop.visible?1:.64
   this.hero.turns.forEach((v,i)=>v.visible=!menu&&d.blink===(i?1:-1))
-  this.ground.update(d,menu,c,fog)
+  this.ground.update(d,menu,c,fog,this.angle)
   this.rain.update(d,rain,c.rain,dt,inside,t,this.copy)
   this.exposure=damp(this.exposure,menu?1.18:wx===2?1:1.2-tunnel*.17,2.9,dt)
   gl.toneMappingExposure=this.exposure

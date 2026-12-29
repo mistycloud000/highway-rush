@@ -1,4 +1,5 @@
 import './style.css'
+import './garage.css'
 import {Graphics} from './render.ts'
 import {Drive,STEP,clamp,today,linkFor,fromLink,type Track,type Controls} from './sim.ts'
 import {newSettings,presets,saveSettings,type Settings} from './config.ts'
@@ -25,6 +26,7 @@ function saved(){saveSettings(cfg)}
 function show(screen:Screen,scroll=false){
  const pos=scroll?app.querySelector('.scroll')?.scrollTop??0:0
  state.screen=screen
+ graphics.garage=screen==='garage'
  if(screen!=='run')clear()
  app.className='state-'+screen;app.innerHTML=layout(state)
  if(pos)app.querySelector('.scroll')!.scrollTop=pos
@@ -81,7 +83,7 @@ async function share(){
   if(area){const input=document.createElement('input');input.readOnly=true;input.value=url;input.setAttribute('aria-label','Ссылка для друга');area.replaceChildren(input);input.select()}
  }
 }
-const cycles:Record<string,number[]>={weather:[0,1,2],density:[0,1,2,3,4],preset:[0,1,2,3],reflections:[0,1,2,3],range:[180,240,340,440,520,600],rain:[0,1,2,3],limit:[30,45,60,90,120,144,0],radio:[0,1,2]}
+const cycles:Record<string,number[]>={wheel:[0,1,2],weather:[0,1,2],density:[0,1,2,3,4],preset:[0,1,2,3],reflections:[0,1,2,3],range:[180,240,340,440,520,600],rain:[0,1,2,3],limit:[30,45,60,90,120,144,0],radio:[0,1,2]}
 const change=(name:string,dir:number)=>{
  const k=name as keyof Settings
  const a=name==='density'&&state.mode===1&&state.screen==='setup'?[1,2,3,4]:cycles[name]
@@ -112,6 +114,9 @@ function act(input:string){
  switch(op){
   case 'back':back();break
   case 'home':state.paused=false;show('home');break
+  case 'garage':graphics.targetAngle=0;show('garage');break
+  case 'paint':cfg.paint=Number(key);saved();show('garage',true);break
+  case 'turnLeft':case 'turnRight':graphics.targetAngle+=op==='turnLeft'?-.785:.785;break
   case 'setup':state.mode=0;show('setup');break
   case 'challenge':state.mode=state.friend?4:3;show('challenge');break
   case 'mode':state.mode=+key;show(state.screen,true);break
@@ -173,7 +178,7 @@ function gameKey(code:string){
  }
 }
 function nav(dir:number){
- const selector=state.screen==='home'?'.mainItem':state.screen==='setup'||state.screen==='challenge'?'.mode, .primary':'.scroll button'
+ const selector=state.screen==='garage'?'.workshop button':state.screen==='home'?'.mainItem':state.screen==='setup'||state.screen==='challenge'?'.mode, .primary':'.scroll button'
  const list=Array.from(app.querySelectorAll<HTMLButtonElement>(selector))
  if(!list.length)return
  const i=list.findIndex(b=>b===document.activeElement)
@@ -202,6 +207,7 @@ window.addEventListener('keydown',e=>{
   if(code==='Enter'||code==='Space')enter()
   else if(code==='ArrowDown'||code==='ArrowUp')nav(code==='ArrowDown'?1:-1)
   else if(code==='ArrowRight'||code==='ArrowLeft'){
+   if(state.screen==='garage'){graphics.targetAngle+=code==='ArrowLeft'?-.62:.62;return}
    const key=document.activeElement?.closest<HTMLElement>('.picker')?.dataset.key
    if(key)change(key,code==='ArrowRight'?1:-1)
    else nav(code==='ArrowRight'?1:-1)
@@ -212,20 +218,30 @@ window.addEventListener('keydown',e=>{
 })
 window.addEventListener('keyup',e=>keys.delete(e.code))
 window.addEventListener('contextmenu',e=>{if(state.screen==='run')e.preventDefault()})
+let spin:number|null=null
 window.addEventListener('pointerdown',e=>{
  audio.unlock()
+ if(state.screen==='garage'&&(e.target as HTMLElement).classList.contains('garageView')){
+  spin=e.clientX
+  ;(e.target as HTMLElement).setPointerCapture(e.pointerId)
+  return
+ }
  if(state.screen!=='run')return
  const node=(e.target as HTMLElement).closest<HTMLElement>('[data-hold]')
  if(node){pointers.set(e.pointerId,node.dataset.hold!);node.setPointerCapture(e.pointerId);node.classList.add('pressed');return}
  if(e.button===2){look=true;startX=e.clientX;startY=e.clientY}
 })
 window.addEventListener('pointermove',e=>{
+ if(spin!==null&&state.screen==='garage'){
+  graphics.targetAngle+=(e.clientX-spin)*.012;spin=e.clientX;return
+ }
  if(look){
   graphics.goalYaw=clamp((startX-e.clientX)*.0038,-1.28,1.28)
   graphics.goalLook=clamp((startY-e.clientY)*.0033,-.58,.52)
  }
 })
 function release(e:PointerEvent){
+ spin=null
  pointers.delete(e.pointerId);(e.target as HTMLElement).closest?.('[data-hold]')?.classList.remove('pressed')
  if(e.button===2||e.type==='pointercancel'){look=false;graphics.goalYaw=graphics.goalLook=0}
 }
@@ -305,6 +321,8 @@ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();pause();fail('
 function boot(){
  try{
   if(cfg.radio===2)cfg.radio=1
+  if(!Number.isInteger(cfg.paint)||cfg.paint<0||cfg.paint>7)cfg.paint=0
+  if(!Number.isInteger(cfg.wheel)||cfg.wheel<0||cfg.wheel>2)cfg.wheel=0
   graphics=new Graphics(canvas,cfg)
   graphics.draw(state.drive,true,0)
   show(state.screen)
