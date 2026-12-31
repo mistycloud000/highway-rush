@@ -1,12 +1,12 @@
 import * as T from 'three'
 import {group,envMap,mesh,pbr,box,lit} from './art.ts'
-import {Drive,damp,grade,pathX,pathY,zone,tangent,clamp} from './sim.ts'
+import {Drive,specFor,damp,grade,pathX,pathY,zone,tangent,clamp} from './sim.ts'
 import {Pavement,Sky,skyColors} from './atmosphere.ts'
 import {heroCar,Fleet,heroPaint} from './cars.ts'
 import {World} from './city.ts'
 import {Cockpit} from './cabin.ts'
 import {Finish,Rain,target} from './post.ts'
-import {type Settings,paints} from './config.ts'
+import {type Settings,paints,finishFor} from './config.ts'
 
 export class Graphics{
  gl:T.WebGLRenderer
@@ -21,6 +21,7 @@ export class Graphics{
  traffic=group(this.scene)
  fleet=new Fleet(this.traffic)
  hero=heroCar(this.scene)
+ cars=[this.hero];preview?:number;current=-1;appearance:[number,number]=[0,0]
  cabin=new Cockpit(this.env)
  rain=new Rain(this.scene,this.cabin.scene)
  fx=new Finish()
@@ -72,6 +73,13 @@ export class Graphics{
   this.frame++;this.time+=dt;this.resize()
   const c=this.cfg,gl=this.gl,cam=this.cam,scene=this.scene,k=d.track.seed,s=d.s,t=this.time
   const inside=!menu&&this.view===0,third=!menu&&this.view===2
+  const car=menu?(this.preview??c.car):(d.track.car??0),model=specFor(car)
+  if(car!==this.current){
+   this.hero.g.visible=false
+   this.hero=this.cars[car]??(this.cars[car]=heroCar(scene,model.type))
+   this.current=car
+   this.appearance=finishFor(car,c)
+  }
   const tunnel=menu?0:zone(s,k).tunnel,wx=menu?0:d.track.weather,rain=wx===0?1-tunnel:0
   const x=pathX(s,k)+d.x,y=pathY(s,k),z=-s,turn=-tangent(s,k),slope=grade(s,k)
   const steer=turn-d.side*.012
@@ -99,7 +107,7 @@ export class Graphics{
     cam.rotation.set(slope-.184+this.look,orbit-d.side*.005,d.roll*.24)
    }else{
     const side=inside?-.365-d.roll*.74:0
-    cam.position.set(x+side,y+(inside?1.254:1.12)+shake,z+side*-Math.sin(turn)+(inside?.064:-.59))
+    cam.position.set(x+side,y+(inside?model.eye:model.eye-.134)+shake,z+side*-Math.sin(turn)+(inside?.064:-.59))
     cam.rotation.set(slope-(inside?.132:.044)+this.look+d.pitch*.64+shake*.42,steer+this.yaw,d.roll*.52)
    }
    if(inside){
@@ -119,10 +127,11 @@ export class Graphics{
   this.parkingLight.intensity=menu?102:0
   this.plaza.root.visible=menu;this.city.root.visible=this.traffic.visible=!menu
   this.hero.g.visible=menu||third;this.hood.visible=!menu&&this.view===1
-  heroPaint.color.setHex(paints[c.paint]?.[1]??paints[0][1])
+  const [paint,rim]=car===c.car?[c.paint,c.wheel]:this.appearance
+  heroPaint.color.setHex(paints[paint]?.[1]??paints[0][1])
   this.hero.wheels.forEach((set,i)=>{
-   set.visible=c.wheel===i
-   if(set.visible)for(const wheel of set.children)wheel.rotation.x=menu?0:-s/.346
+   set.visible=rim===i
+   if(set.visible)for(const wheel of set.children)wheel.rotation.x=menu?0:-s/this.hero.radius
   })
   if(menu){
    this.angle=damp(this.angle,this.garage?this.targetAngle:0,9,dt)
@@ -131,7 +140,7 @@ export class Graphics{
   }else{
    this.city.update(d,c.range,fog);this.fleet.update(d,c.range,c.shadows,rain)
    const vehicle=third?this.hero.g:this.hood
-   vehicle.position.set(x,y+.014,z);vehicle.rotation.set(slope+d.pitch,steer,d.roll,'YXZ')
+   vehicle.position.set(x,y+.014+(third?0:model.eye-1.254),z);vehicle.rotation.set(slope+d.pitch,steer,d.roll,'YXZ')
   }
   this.hero.shade.visible=c.shadows;this.hero.stop.visible=!menu&&d.accel< -3;this.hero.tail.opacity=this.hero.stop.visible?1:.64
   this.hero.turns.forEach((v,i)=>v.visible=!menu&&d.blink===(i?1:-1))
@@ -145,7 +154,7 @@ export class Graphics{
   if(c.reflections>=2&&(c.reflections===3||this.frame%2===0||this.frame<=2||!menu))
    this.ground.reflect(gl,scene,cam,d,menu)
   if(inside&&c.mirror&&(this.frame%4===0||this.frame<=2)){
-   const rear=this.cabin.rear;rear.position.set(x,y+1.32,z+1.52);rear.rotation.set(-.074-slope,turn+Math.PI,0)
+   const rear=this.cabin.rear;rear.position.set(x,y+model.eye+.066,z+1.52);rear.rotation.set(-.074-slope,turn+Math.PI,0)
    rear.updateProjectionMatrix();gl.setRenderTarget(this.cabin.mirror);gl.render(scene,rear)
   }
   streaks.visible=visible

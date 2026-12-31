@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {bake,box,canvas,cyl,grain,group,lit,mesh,panel,pbr,pipe,ring,surface,TAU,type XYZ} from './art.ts'
-import {Drive,zone,clamp,pathX,tangent} from './sim.ts'
+import {Drive,models,zone,clamp,pathX,tangent} from './sim.ts'
 import {target} from './post.ts'
 const leatherMap=grain(256)
 leatherMap.repeat.set(4,4)
@@ -15,13 +15,14 @@ const carbon=pbr(0x697480,.31,.62,{map:canvas(128,128,c=>{
  for(let j=0;j<16;j++)for(let i=0;i<16;i++){c.fillStyle=(i+j)%2?'#9097a2':'#252934';c.fillRect(i*8,j*8,7,7)}
 },true)})
 carbon.map!.repeat.set(13,3)
-function dial(tacho:boolean){
+function dial(tacho:boolean,car:number){
+ const accent=['#88c5f5','#ff753c','#83ffce'][car]
  return canvas(512,512,c=>{
   const bg=c.createRadialGradient(256,256,51,256,256,256)
   bg.addColorStop(0,'#080c13');bg.addColorStop(.64,'#101827');bg.addColorStop(.87,'#111927');bg.addColorStop(1,'#050609')
   c.fillStyle=bg;c.fillRect(0,0,512,512);c.translate(256,256)
-  const max=tacho?80:60,first=.74*Math.PI,arc=1.52*Math.PI
-  c.lineWidth=3;c.strokeStyle='#899cb8';c.beginPath();c.arc(0,0,236,first,first+arc);c.stroke()
+  const max=tacho?80:car===1?64:60,first=.74*Math.PI,arc=1.52*Math.PI
+  c.lineWidth=car===1?6:3;c.strokeStyle=accent;c.beginPath();c.arc(0,0,236,first,first+arc);c.stroke()
   c.strokeStyle='#344055';c.beginPath();c.arc(0,0,144,first,first+arc);c.stroke()
   if(tacho){
    c.strokeStyle='#ff341d';c.lineWidth=9;c.beginPath();c.arc(0,0,240,first+arc*.82,first+arc);c.stroke()
@@ -40,8 +41,8 @@ function dial(tacho:boolean){
    }
   }
   c.fillStyle='#bccce3';c.font='bold 21px Arial';c.fillText(tacho?'×1000':'км/ч',0,84)
-  c.fillStyle='#7c93b2';c.font='18px Arial';c.fillText(tacho?'об/мин':'R8  S',0,109)
-  c.lineWidth=5;c.strokeStyle='#88c5f5';c.beginPath();c.arc(0,-20,223,1.13,2.01);c.stroke()
+  c.fillStyle='#7c93b2';c.font='18px Arial';c.fillText(tacho?'об/мин':models[car].name,0,109)
+  c.lineWidth=5;c.strokeStyle=accent;c.beginPath();c.arc(0,-20,223,1.13,2.01);c.stroke()
   c.lineWidth=3
   for(let i=-5;i<=5;i++){
    const a=Math.PI*.5+i*.09
@@ -54,11 +55,11 @@ function gauge(g:T.Group,x:number,tacho:boolean){
  const r=.088
  cyl(g,chrome,x,0,-.011,r+.004,.029,'z',64)
  cyl(g,black,x,0,.003,r,.007,'z',64)
- const face=lit(0xffffff,1.54,{map:dial(tacho)})
+ const face=lit(0xffffff,1.54,{map:dial(tacho,0)})
  panel(g,face,x,0,.007,r*2,r*2)
  ring(g,silver,x,0,.013,r,.0024)
  ring(g,chrome,x,0,.013,r-.004,.0014)
- const n=group(g,x,0,.016)
+ const n=group(g,x,0,.016);n.userData.face=face;n.userData.maps=[face.map]
  box(n,needleMat,.031,0,0,.094,.0027,.0018)
  box(n,white,.053,.0008,.0006,.049,.00066,.001)
  cyl(g,gloss,x,0,.02,.012,.009)
@@ -140,7 +141,7 @@ export class Cockpit{
  fill=new T.DirectionalLight(0xbadcff,1.4)
  flash=new T.PointLight(0xffae62,0,2.2,1.7)
  mirrorMat=lit(0xffffff,.63,{map:this.mirror.texture})
- stamp='';navKey=-1
+ stamp='';navKey=-1;active=-1
  constructor(env:T.Texture){
   const scene=this.scene;scene.environment=env;scene.environmentIntensity=.405
   scene.add(new T.HemisphereLight(0xd3e3ff,0x748097,1.15));this.fill.position.set(-2,2.5,3.5)
@@ -241,9 +242,20 @@ export class Cockpit{
   this.mirror.texture.updateMatrix()
  }
  update(d:Drive,mirror:boolean){
+  const car=d.track.car??0
+  if(car!==this.active){
+   this.active=car;this.stamp='';this.navKey=-1
+   stripe.color.setHex(d.spec.accent).multiplyScalar(.96)
+   this.fill.color.setHex([0xbadcff,0xffd5bd,0xd1fff5][car])
+   this.wheel.scale.setScalar([1,.958,1.027][car])
+   for(const gauge of [this.rpm,this.speed]){
+    const {face,maps}=gauge.userData
+    face.map=maps[car]??(maps[car]=dial(gauge===this.rpm,car))
+   }
+  }
   this.signals[0].visible=d.blink===-1;this.signals[1].visible=d.blink===1
   this.rpm.rotation.z=-Math.PI*(.74+1.52*d.rpm/8000)
-  this.speed.rotation.z=-Math.PI*(.74+1.52*d.speed/300)
+  this.speed.rotation.z=-Math.PI*(.74+1.52*d.speed/(car===1?320:300))
   this.wheel.rotation.z=-d.steer*(1.13-.67*clamp(d.v/78))-d.side*.018
   this.flash.intensity=.046+.33*Math.pow(Math.max(0,Math.cos((d.s-1)*TAU/32)),4)
   this.mirrorMat.color.setScalar(mirror?.69:.048)
@@ -252,7 +264,7 @@ export class Cockpit{
    this.stamp=stamp
    const c=this.digital.image.getContext('2d') as CanvasRenderingContext2D
    c.fillStyle='#060a11';c.fillRect(0,0,288,360);c.textAlign='center'
-   c.fillStyle='#b6d4ed';c.font='bold 48px Arial';c.fillText((d.manual?'М':'D')+d.gear,144,55)
+   c.fillStyle=['#b6d4ed','#ff875b','#90ffd6'][car];c.font='bold 48px Arial';c.fillText((d.manual?'М':'D')+d.gear,144,55)
    c.fillStyle='#fff';c.font='bold 132px Arial';c.fillText(''+Math.round(d.speed),144,188)
    c.fillStyle='#a0c0dc';c.font='bold 30px Arial';c.fillText('км/ч',144,228);c.fillRect(25,250,238,2)
    c.fillStyle='#ebf8ff';c.font='bold 33px Arial';c.fillText((d.s/1000).toFixed(2)+' км',144,298)
@@ -271,7 +283,7 @@ export class Cockpit{
     c.moveTo(-340,i*48+d.s*.26%48);c.lineTo(340,i*48+d.s*.26%48);c.stroke()
    }
    c.strokeStyle='#557491';c.lineWidth=13;c.beginPath();c.ellipse(44,24,144,114,0,0,TAU);c.stroke()
-   c.strokeStyle='#68d5ff';c.lineWidth=7;c.beginPath()
+   c.strokeStyle=['#68d5ff','#ff9d67','#a1ffc3'][car];c.lineWidth=7;c.beginPath()
    for(let j=-18;j<40;j++){
     const x=pathX(d.s+j*22,d.track.seed)-pathX(d.s,d.track.seed)
     c.lineTo(x*2,-j*10)

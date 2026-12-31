@@ -9,20 +9,30 @@ export const STEP=1/120
 export const modes=['Свободная езда','Бесконечный заезд','На время','Заезд дня','Вызов друга']
 export const weatherNames=['Дождливая ночь','Ясная ночь','Перед рассветом']
 export const volumes=['Без машин','Редкий','Обычный','Плотный','Час пик']
-export type Track={seed:number,weather:number,density:number,mode:number,target?:number,day?:string,rule?:number}
+export type Track={seed:number,weather:number,density:number,mode:number,car?:number,target?:number,day?:string,rule?:number}
 export function today(){
  const day=new Date().toISOString().slice(0,10),seed=Number(day.replaceAll('-',''))
- return {seed,day,weather:Math.floor(rng(seed)()*3),density:3,mode:3}
+ return {seed,day,weather:Math.floor(rng(seed)()*3),density:3,mode:3,car:seed%3}
 }
-export const carSpec={id:'r8s',name:'R8 S',width:1.87,length:4.79,gears:[61,102,141,178,211,244,272,307]}
+export const models=[
+ {id:'r8s',name:'R8 S',body:'Спортивный седан',type:0,width:1.87,length:4.79,eye:1.254,accent:0x65c5ff,
+  gears:[61,102,141,178,211,244,272,307],power:[7.48,6.36,4.9,4.1,3.53,3.24,3.0,2.77],drag:.00038,brake:11.2,grip:1,turn:1,limit:283,sprint:'4,5'},
+ {id:'gt6',name:'GT 6',body:'Спортивное купе',type:4,width:1.97,length:4.48,eye:1.102,accent:0xff7848,
+  gears:[72,114,156,199,237,270,296,331],power:[8.95,7.34,5.86,4.94,4.21,3.73,3.22,2.91],drag:.00036,brake:12.45,grip:1.09,turn:1.12,limit:300,sprint:'3,6'},
+ {id:'x4t',name:'X4 T',body:'Полноприводный кроссовер',type:1,width:1.95,length:4.9,eye:1.495,accent:0x8df5cb,
+  gears:[55,94,130,161,190,219,244,275],power:[6.54,5.43,4.25,3.67,3.16,2.99,2.84,2.67],drag:.00046,brake:10.35,grip:.94,turn:.89,limit:252,sprint:'5,5'}
+]
+export const specFor=(i?:number)=>models[i??0]??models[0]
 export const dims=[[1.87,4.79],[1.95,4.9],[1.82,4.62],[1.92,5.04],[1.97,4.48],[2.47,9.5],[2.01,5.9]]
 export function linkFor(t:Track,score:number){
- return '#run='+[1,carSpec.id,t.seed,t.weather,t.density,t.rule??t.mode,Math.floor(score)].join('.')
+ return '#run='+[1,specFor(t.car).id,t.seed,t.weather,t.density,t.rule??t.mode,Math.floor(score)].join('.')
 }
 export function fromLink(hash:string):Track|null{
- const match=/^#run=1\.r8s\.(\d{1,10})\.([012])\.([0-4])\.([0-3])\.(\d{1,13})$/.exec(hash)
+ const car=models.findIndex(model=>model.id===hash.split('.')[1])
+ if(car<0)return null
+ const match=/^#run=1\.[a-z0-9]+\.(\d{1,10})\.([012])\.([0-4])\.([0-3])\.(\d{1,13})$/.exec(hash)
  if(!match||+match[1]>4294967295)return null
- return {seed:+match[1],weather:+match[2],density:+match[3],rule:+match[4],target:+match[5],mode:4}
+ return {car,seed:+match[1],weather:+match[2],density:+match[3],rule:+match[4],target:+match[5],mode:4}
 }
 export function zone(s:number,seed:number){
  const n=Math.floor(s/5400),p=s-n*5400,r=rng(seed+n*71)
@@ -59,6 +69,7 @@ export class Drive{
    for(const [l,s] of [[3,-13],[1,-24],[4,-46],[0,-59],[3,-86]].slice(0,Math.min(t.density+2,5)))this.spawn(s,l)
   }
  }
+ get spec(){return specFor(this.track.car)}
  get rule(){return this.track.rule??this.track.mode}
  get timed(){return this.rule>=2}
  get speed(){return this.v*3.6}
@@ -86,7 +97,7 @@ export class Drive{
  change(dir:number){
   if(this.shift>0)return
   const next=clamp(this.gear+dir,1,8)
-  if(next===this.gear||this.speed>carSpec.gears[next-1]*1.035)return
+  if(next===this.gear||this.speed>this.spec.gears[next-1]*1.035)return
   this.gear=next;this.shift=.145;this.event('gear')
  }
  reset(){
@@ -132,7 +143,7 @@ export class Drive{
     if(a===1){c.lane=c.dest;c.signal=0}
    }
    c.s+=c.v*dt
-   const dz=c.s-this.s,w=(c.w+carSpec.width)*.5-.08,len=(c.len+carSpec.length)*.5-.12,dx=this.x-c.x
+   const dz=c.s-this.s,w=(c.w+this.spec.width)*.5-.08,len=(c.len+this.spec.length)*.5-.12,dx=this.x-c.x
    if(Math.abs(dz)<len&&Math.abs(dx)<w&&c.hit<this.time){
     const rel=this.v-c.v
     c.passed=true;c.hit=this.time+.75
@@ -166,25 +177,25 @@ export class Drive{
  tick(dt:number,u:Controls){
   if(this.end)return
   this.time+=dt;this.invuln=Math.max(0,this.invuln-dt);this.impact*=Math.exp(-dt*5);this.shift=Math.max(0,this.shift-dt)
-  const top=carSpec.gears[this.gear-1],rev=this.speed/top
+  const model=this.spec,top=model.gears[this.gear-1],rev=this.speed/top
   if(!this.manual&&this.shift<=0){
    if(rev>.972&&this.gear<8)this.change(1)
-   else if(this.gear>1&&this.speed<carSpec.gears[this.gear-2]*(u.gas>.7?.79:.54))this.change(-1)
+   else if(this.gear>1&&this.speed<model.gears[this.gear-2]*(u.gas>.7?.79:.54))this.change(-1)
   }
   this.rpm=damp(this.rpm,clamp(rev*7050,840+u.gas*clamp(1-rev*2)*1600,7300),16,dt)
-  const torque=.83+.2*Math.sin(Math.PI*clamp(this.rpm/7900)),power=[7.48,6.36,4.9,4.1,3.53,3.24,3.0,2.77][this.gear-1]
+  const torque=.83+.2*Math.sin(Math.PI*clamp(this.rpm/7900)),power=model.power[this.gear-1]
   const wet=this.track.weather===0?1:0
   const drive=power*torque*u.gas*(this.shift>0?.16:1)*clamp((1.035-rev)*29)*(1-.12*this.slip)
-  const acc=drive-.24-.00038*this.v*this.v-u.brake*(11.2-wet*1.45)-(u.hand?7.9:0)
-  this.v=clamp(this.v+acc*dt,0,79.2);this.accel=damp(this.accel,this.v>0?acc:0,9,dt)
+  const acc=drive-.24-model.drag*this.v*this.v-u.brake*(model.brake-wet*1.45)-(u.hand?7.9:0)
+  this.v=clamp(this.v+acc*dt,0,model.limit/3.6);this.accel=damp(this.accel,this.v>0?acc:0,9,dt)
   this.steer=damp(this.steer,u.steer,u.steer===0?11:7.8,dt)
-  const grip=1-.13*wet
+  const grip=model.grip-(model.type===1?.035:.13)*wet
   const demand=Math.abs(u.steer-this.steer)*this.v/52+(u.hand?1:0)
   this.slip=damp(this.slip,clamp((demand-grip*.77)*1.8)*clamp(this.v/12),demand>.8?6:2.5,dt)
-  const lateral=this.steer*clamp(this.v*.46,0,9.1)*(1-.33*clamp(this.v/78))*(1+this.slip*.22)
+  const lateral=this.steer*model.turn*clamp(this.v*.46,0,9.1)*(1-.33*clamp(this.v/78))*(1+this.slip*.22)
   this.side=damp(this.side,lateral,grip*(6.1-4*this.slip),dt)
   this.x+=this.side*dt
-  this.roll=damp(this.roll,-(lateral-this.side)*.005-this.steer*.017*clamp(this.v/18),5,dt)
+  this.roll=damp(this.roll,-(lateral-this.side)*.005-this.steer*(model.type===1?.025:model.type===4?.011:.017)*clamp(this.v/18),5,dt)
   this.pitch=damp(this.pitch,this.accel*.002,6,dt)
   if(Math.abs(this.x)>9.42){
    if(this.invuln<=0&&this.v>1){this.crash(Math.abs(this.side)+this.v*.082,true);this.v*=.76}

@@ -5,7 +5,12 @@
 .workshop{position:absolute;left:0;top:0;bottom:0;width:38%;background:linear-gradient(90deg,#05080efc 0%,#050911e8 74%,#05091100);padding:4.7vh 5vw;pointer-events:none}
 .workshop>*{pointer-events:auto}
 .workshop .sheetTop{margin:0}
-.workshopBody{margin-top:13vh}
+.workshopBody{margin-top:7vh}
+.modelTabs{display:flex;gap:.45em;margin:1vh 0 1.6vh}
+.modelTabs button{background:#ffffff13;justify-content:center;flex:1;padding:.62em 0;transform:skewX(-9deg);font-size:1.04em;font-weight:800;border-bottom:2px solid #fff3}
+.modelTabs button[aria-pressed=true]{color:var(--acid);background:linear-gradient(0deg,#c6ff0026,#c6ff0002);border-color:var(--acid)}
+.carName{display:inline-block;transform:skewX(-9deg);margin-right:.72em;color:var(--acid)}
+.workshop{overflow-y:auto;scrollbar-width:thin}
 .workshop h1{margin:.1em 0;font-weight:900;transform:skewX(-12deg);font-size:clamp(46px,6vw,102px);letter-spacing:-.055em}
 .workshop h1 em{color:var(--acid);font-style:normal}
 .specs,.swatches,.paintTitle,.orbit{display:flex;align-items:center;justify-content:space-between}
@@ -25,7 +30,7 @@
 @media(max-aspect-ratio:6/5){
  .workshop{width:100%;padding:3vh 6vw;background:linear-gradient(0deg,#050913 26%,transparent 56%,transparent 85%,#040913aa)}
  .workshopBody{position:absolute;left:6vw;right:6vw;bottom:4vh}
- .workshop h1{font-size:5vh}
+ .workshop h1{display:none}.workshop .modelTabs{font-size:.92em}.workshopBody{margin-top:0}
  .workshop .micro{margin:0}
  .specs{display:none}
  .swatches{margin:1.9vh 0}
@@ -37,7 +42,7 @@
  .mainItem:not(.primary){height:7.2vh;min-height:21px}
  .workshop{width:42%;padding:3vh 4vw}
  .workshopBody{margin-top:3vh}
- .workshop h1{font-size:8vh}
+ .workshop h1{display:none}.modelTabs{margin-top:0;font-size:.92em}
  .workshop .micro,.workshop .mini,.specs{display:none}
  .swatches{margin:.85em 0}
  .workshop .primary{padding:.81em 1.1em;margin-top:2.5vh}

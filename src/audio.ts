@@ -136,7 +136,8 @@ export class AudioSystem{
   if(cfg.radio===1)this.sequence()
   const rev=clamp(d.rpm/7000)
   const volumes=[.118+rev*.18+load*.16,.025+.096*load+.05*rev,.013*load*rev,horn&&active?.105:0,horn&&active?.118:0]
-  const freq=[r,r*1.996,590+r*12,392,491]
+  const voice=d.spec.type===4?r*1.24:d.spec.type===1?r*.79:r
+  const freq=[voice,voice*1.996,590+voice*12,392,491]
   this.voices.forEach(({gain,osc},i)=>{set(gain.gain,volumes[i],a,.024);set(osc.frequency,freq[i],a,.032)})
   const rain=d.track.weather===0?1-tunnel:0
   const env=[.19+.44*rev*load,active?f*.32:0,active?f*.112*(1+rain):0,.058*rain,.088*rain,active?d.slip*.22:0]

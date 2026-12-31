@@ -21,7 +21,7 @@ export type Stats={score:number,top:number,avg:number,metres:number,passes:numbe
 export type Result=Stats&{before:number,newBadges:number[],best:boolean,challenge:boolean,stored:boolean}
 export function recordId(t:Track){
  if(t.mode===3)return 'day-'+t.day
- if(t.mode===4)return ['friend',t.seed,t.weather,t.density,t.rule].join('-')
+ if(t.mode===4)return ['friend',t.seed,t.weather,t.density,t.rule,...(t.car?[t.car]:[])].join('-')
  return ''+t.mode
 }
 export class Profile{

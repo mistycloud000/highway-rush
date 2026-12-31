@@ -1,6 +1,6 @@
 import {icon,logo,mini,html} from './glyphs.ts'
 import {achievements,clock,fmt,km,Profile,type Result,recordId} from './profile.ts'
-import {Drive,type Track,weatherNames,volumes,modes,today,clamp,zone} from './sim.ts'
+import {models,specFor,Drive,type Track,weatherNames,volumes,modes,today,clamp,zone} from './sim.ts'
 import {type Settings,names,paints,wheelNames} from './config.ts'
 import type {AudioSystem} from './audio.ts'
 export type Screen='home'|'garage'|'setup'|'challenge'|'options'|'badges'|'stats'|'run'|'pause'|'results'
@@ -56,14 +56,15 @@ function home(u:State){
  </footer>`
 }
 function garage(u:State){
- const c=u.cfg
+ const c=u.cfg,model=specFor(c.car),[badge,series]=model.name.split(' ')
  return `<div class="garageView" aria-label="Осмотр машины"></div>
  <section class="workshop">
  <div class="sheetTop">${back}${mini}</div>
  <div class="workshopBody">
- ${bits('Гараж  /  Спортивный седан')}
- <h1>R8 <em>S</em></h1>
- <div class="specs"><div><b>283</b>км/ч</div><div><b>4,5</b>с до 100</div><div><b>8</b>передач</div></div>
+ ${bits('Гараж  /  '+model.body)}
+ <h1>${badge} <em>${series}</em></h1>
+ <div class="modelTabs">${models.map((m,i)=>`<button data-do="model:${i}" aria-pressed="${c.car===i}">${m.name}</button>`).join('')}</div>
+ <div class="specs"><div><b>${model.limit}</b>км/ч</div><div><b>${model.sprint}</b>с до 100</div><div><b>${model.gears.length}</b>передач</div></div>
  <div class="paintTitle">Цвет кузова <strong>${paints[c.paint][0]}</strong></div>
  <div class="swatches">${paints.map(([title,color],i)=>`<button data-do="paint:${i}" title="${title}" aria-label="${title}" aria-pressed="${i===c.paint}" style="--paint:#${color.toString(16).padStart(6,'0')}">${i===c.paint?icon('check'):''}</button>`).join('')}</div>
  ${stepper('wheel','Диски',wheelNames[c.wheel])}
@@ -77,7 +78,7 @@ function setup(u:State,challenge:boolean){
  const record=recordId(challenge?t:{...day,mode:u.mode})
  return `<div class="modes">${(challenge?[3,4]:[0,1,2]).map(i=>`<button data-do="mode:${i}" class="mode ${u.mode===i?'active':''}">${icon(['road','endless','timer','day','share'][i])}<div><strong>${modes[i]}</strong><small>${i===3?day.day.split('-').reverse().join('.'):i===4?friend?'Входящий вызов':'Создать ссылку':['Без таймера','До аварии','180 секунд'][i]}</small></div>${icon('next')}</button>`).join('')}</div>
  ${u.mode===4&&!friend?`<p class="copy">Завершите любой заезд и нажмите «Поделиться» в результатах. В ссылке сохранятся трасса, машина, погода, трафик и ваши очки.</p>${action('setup','Выбрать заезд')}`:
- `<p class="copy">${descriptions[def]}</p>
+ `<p class="copy"><b class="carName">${specFor(challenge?t.car:c.car).name}</b>${descriptions[def]}</p>
  <div class="rows">
  ${u.mode===4?pair('Цель',fmt(t.target??0)+' очк.')+pair('Режим',modes[def]):''}
  ${challenge?pair('Погода',weatherNames[t.weather])+pair('Трафик',volumes[t.density]):stepper('weather','Погода',weatherNames[c.weather])+stepper('density','Трафик',volumes[u.mode===1?Math.max(1,c.density):c.density])}
@@ -128,7 +129,7 @@ function badges(u:State){
 function results(u:State){
  const d=u.drive,r=u.result!,track=d.track
  const finished=!d.timed||d.time>=180
- return `${bits(modes[track.mode]+'  /  '+d.end)}
+ return `${bits(d.spec.name+'  /  '+modes[track.mode]+'  /  '+d.end)}
  <div class="mainMetric">${fmt(r.score)} <em>очков</em></div>
  <div class="record">${finished?r.best?(r.before?'Новый рекорд  +'+fmt(r.score-r.before):'Личный рекорд'):'Рекорд  '+fmt(r.before):'Заезд прерван · вне зачёта'}</div>
  ${track.mode===4?`<div class="notice">${r.challenge?'Вы побили результат друга':'Цель  '+fmt(track.target??0)+' очк.'}</div>`:''}

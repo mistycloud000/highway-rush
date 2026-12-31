@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {bake,box,canvas,cyl,group,lit,mesh,panel,pbr,pipe,ring,surface,TAU,type XYZ,shadow,additive,Batch} from './art.ts'
-import {clamp,dims,Drive,grade,pathX,pathY,tangent,type Motorist} from './sim.ts'
+import {clamp,dims,Drive,grade,pathX,pathY,tangent} from './sim.ts'
 
 const rubber=pbr(0x0d0f14,.79,.05),black=pbr(0x0b1019,.28,.41),alloy=pbr(0x9da9b7,.23,.88),rims=pbr(0x414853,.34,.86)
 const glass=pbr(0x162331,.164,.46,{envMapIntensity:.96,side:T.DoubleSide})
@@ -55,7 +55,7 @@ function vehicle(type:number,hero=false,low=false){
  const van=type===6||type===3,truck=type===5,sport=type===4,suv=type===1
  const h=truck?1.8:van?1.13:suv?1.08:sport?.86:.96
  const high=truck?2.81:type===6?2.36:van?1.89:suv?1.72:sport?1.29:1.465
- const rw=truck?.49:van||suv?.374:.346,base=truck?3.25:1.46
+ const rw=truck?.49:van||suv?.374:.346
  // Sculpt the belt, shoulder, bevels, rocker panel and wheel cutouts together.
  const sections=[[-2.39,.71,-.21],[-2.34,.87,-.139],[-2.22,.957,-.103],[-2.02,.99,-.077],[-1.77,1,-.045],[-1.43,1,-.04],[-1.16,.994,-.018],[-.8,.977,0],[.12,.979,0],[.88,.99,.013],[1.24,1,.024],[1.65,1,.043],[1.97,.99,.042],[2.22,.967,.026],[2.34,.908,.009],[2.392,.801,-.027]]
  if(!low&&!truck){
@@ -87,6 +87,7 @@ function vehicle(type:number,hero=false,low=false){
  }
  // Curved greenhouse with separate windshield and pillar trims.
  const cab=truck?[[-2.28,h,.78],[-2.12,high-.18,.77],[-1.98,high,.69],[-.43,high,.69],[-.27,h,.84]]:
+ sport&&hero?[[-1.28,h,.84],[-.524,high-.104,.703],[-.37,high-.047,.68],[-.074,high-.004,.648],[.32,high,.651],[.58,high-.026,.67],[.84,high-.092,.69],[1.89,h+.061,.835]]:
  van||suv?[[-1.64,h,.85],[-.92,high-.082,.707],[-.68,high-.017,.7],[-.3,high,.696],[1.58,high,.708],[1.95,high-.079,.734],[2.19,h+.008,.86]]:
  [[-1.15,h,.843],[-.49,high-.093,.713],[-.32,high-.035,.674],[-.038,high-.006,.67],[.53,high,.678],[.84,high-.03,.691],[1.04,high-.082,.715],[1.74,h+.05,.855]]
  const roof:XYZ[][]=[]
@@ -117,9 +118,29 @@ function vehicle(type:number,hero=false,low=false){
    pipe(g,paint,[p,[k*.837,h+.066,cab.at(-1)![0]-.21]],.074)
    if(hero){
     pipe(g,alloy,points.slice(0,-1).map(([x,y,z])=>[x+k*.027,y-.013,z] as XYZ),.007,30)
-    pipe(g,black,[[k*.836,h+.056,1.32],[k*.736,high-.092,.871]],.012)
-    pipe(g,alloy,[[k*.843,h+.043,1.288],[k*.714,high-.063,.837]],.005)
-    pipe(g,black,[[k*.828,h+.047,-1.04],[k*.718,high-.092,-.469]],.011)
+    const rearPost=suv?1.58:sport?1.54:1.32
+    pipe(g,black,[[k*.853,h+.056,rearPost],[k*.736,high-.092,suv?1.53:sport?.754:.871]],.018)
+    pipe(g,alloy,[[k*.856,h+.043,rearPost-.025],[k*.714,high-.063,suv?1.517:sport?.733:.837]],.005)
+    pipe(g,black,[[k*.828,h+.047,cab[0][0]+.092],[k*.718,high-.092,cab[1][0]]],.011)
+    if(suv){
+     pipe(g,rims,[[k*.61,high-.012,-.724],[k*.61,high+.075,-.381],[k*.61,high+.086,1.383],[k*.61,high-.046,1.81]],.027,27,10)
+     pipe(g,alloy,[[k*.61,high+.085,-.285],[k*.61,high+.098,1.38]],.011)
+     box(g,trim,k*.932,.214,0,.147,.106,2.13,.027)
+     box(g,alloy,k*.966,.215,0,.094,.035,2.114,.012)
+     box(g,black,k*.59,1.018,-2.36,.448,.118,.053,.025)
+     box(g,white,k*.61,1.015,-2.402,.366,.022,.012)
+     for(const z of [-1.46,1.46]){
+      const arch:XYZ[]=[]
+      for(let j=0;j<=24;j++){const a=j*Math.PI/24;arch.push([k*(.934+.025*Math.sin(a)),rw+Math.sin(a)*.442,z+Math.cos(a)*.442])}
+      pipe(g,trim,arch,.031,26)
+     }
+    }
+    if(sport){
+     for(const dz of [0,.063,.126])box(g,trim,k*.739,.862,-1.846+dz,.163,.017,.031,.006)
+     box(g,black,k*.941,.477,.77,.048,.224,.375,.022).rotation.x=.255
+     for(let j=0;j<4;j++)box(g,rims,k*.97,.4+j*.048,.772,.023,.012,.327,.005)
+     box(g,trim,k*.86,.164,2.152,.152,.04,.555,.008)
+    }
     pipe(g,paint,[[k*.873,.225,-1.055],[k*.914,.218,.144],[k*.927,.252,.885],[k*.899,.286,1.044]],.026,14)
     pipe(g,rimMat,[[k*.91,.169,-1.059],[k*.938,.175,.288],[k*.944,.19,1.071]],.009,9)
     pipe(g,trim,[[k*.957,h-.19,-1.002],[k*.938,h-.234,-.83],[k*.918,.329,-.884],[k*.901,.215,-.93]],.004,18)
@@ -129,7 +150,7 @@ function vehicle(type:number,hero=false,low=false){
     box(g,white,k*1.067,h+.031,-.72,.099,.009,.084,.004)
    }
    if(!truck){
-    pipe(g,black,[[k*.697,high-.019,.23],[k*.864,h+.03,.29]],.042)
+    pipe(g,black,[[k*.697,high-.019,sport?.562:.23],[k*.864,h+.03,sport?.663:.29]],.042)
     box(g,black,k*.915,h-.019,-.72,.19,.055,.1).rotation.z=k*.26
     box(g,paint,k*1.008,h+.051,-.744,.226,.106,.153,.044)
     box(g,glass,k*1.009,h+.052,-.669,.16,.065,.009)
@@ -142,7 +163,7 @@ function vehicle(type:number,hero=false,low=false){
       pipe(g,paint,lip,.019,32)
      }
     }
-    for(const z of [.21,1.014]){
+    for(const z of sport?[.553]:[.21,1.014]){
      box(g,black,k*.948,h-.124,z-.117,.012,.043,.184,.006)
      box(g,rimMat,k*.965,h-.115,z-.114,.028,.023,.163,.009)
      if(hero)pipe(g,trim,[[k*.913,h+.015,z],[k*.941,h-.156,z],[k*.928,.433,z-.07],[k*.905,.24,z-.12]],.0045,12)
@@ -151,12 +172,18 @@ function vehicle(type:number,hero=false,low=false){
    if(!hero){wheel(g,k*.818,-1.46,rw,false);wheel(g,k*.818,1.46,rw,false)}
   }
   const sy=truck?.49:h-.157
-  box(g,lens,k*.579,sy,2.387,.51,.153,.064,low?0:.03)
+  box(g,hero&&sport?black:lens,k*.579,sy,2.387,.51,.153,.064,low?0:.03)
   if(!low){
    pipe(g,lens,[[k*.795,sy,2.403],[k*.88,sy+.005,2.272],[k*.924,sy+.022,2.08]],.058,7)
    pipe(g,red,[[k*.778,sy+.044,2.417],[k*.878,sy+.059,2.34],[k*.932,sy+.058,2.226],[k*.96,sy+.072,2.058]],.013,10)
   }
-  if(suv||van){
+  if(hero&&sport){
+   for(const v of [.454,.67]){
+    cyl(g,black,k*v,sy,2.424,.099,.034,'z',32)
+    ring(g,red,k*v,sy,2.444,.074,.012,TAU,36)
+    ring(g,red,k*v,sy,2.444,.047,.004,TAU,30)
+   }
+  }else if(suv||van){
    box(g,red,k*.781,sy+.06,2.423,.054,.241,.018)
    box(g,red,k*.591,sy-.024,2.424,.398,.041,.018)
   }else{
@@ -171,7 +198,10 @@ function vehicle(type:number,hero=false,low=false){
    for(const x of [.521,.689])cyl(g,white,k*x,h-.3,-2.406,.041,.028,'z',12)
    box(g,red,k*.748,.356,2.409,.17,.016,.008)
    box(g,trim,k*.749,.403,2.402,.195,.047,.018,.008)
-   if(!truck){
+   if(hero&&suv){
+    box(g,alloy,k*.574,.221,2.436,.32,.115,.111,.036)
+    box(g,rubber,k*.574,.221,2.489,.278,.086,.016,.024)
+   }else if(!truck){
     for(const j of [0,1]){
      cyl(g,alloy,k*(.586+j*.114),.21,2.435,.054,.146,'z',16)
      cyl(g,rubber,k*(.586+j*.114),.21,2.51,.045,.007,'z',16)
@@ -187,22 +217,31 @@ function vehicle(type:number,hero=false,low=false){
   panel(g,plate,0,h-.36,2.421,.509,.113)
   const e=ring(g,alloy,0,h-.163,2.417,.055,.008,TAU,hero?32:10);e.scale.y=.69
   pipe(g,alloy,[[-.037,h-.181,2.425],[.008,h-.139,2.425],[.036,h-.18,2.425]],.007,5)
-  if(!truck)box(g,black,0,h+.071,2.227,1.677,.041,.154,hero?.017:0)
+  if(!truck&&!suv&&!sport)box(g,black,0,h+.071,2.227,1.677,.041,.154,hero?.017:0)
+  if(hero&&suv){
+   box(g,paint,0,h+.035,2.263,1.745,.106,.205,.043)
+   box(g,trim,0,high-.027,1.965,1.578,.074,.366,.032)
+   box(g,red,0,high-.045,2.149,.81,.022,.008)
+   box(g,red,0,h-.107,2.431,1.546,.019,.016)
+   box(g,black,0,h-.327,-2.424,1.009,.343,.054,.027)
+   for(let j=-10;j<=10;j++)box(g,rimMat,j*.045,h-.312,-2.457,.013,.295,.021)
+  }
   if(sport){
    for(const k of [-1,1])box(g,black,k*.526,h+.153,2.18,.033,.204,.074)
    box(g,black,0,h+.261,2.18,1.855,.036,.224)
+   if(hero)for(const k of [-1,1])box(g,trim,k*.929,h+.252,2.18,.023,.118,.283,.01)
   }
   if(hero){
    for(let i=-3;i<=3;i++)box(g,trim,.12*i,.187,2.353,.016,.092,.209,.006).rotation.x=-.28
    box(g,rimMat,0,.267,2.433,.929,.011,.015,.004)
-   box(g,paint,0,.699,2.397,1.673,.04,.036,.018)
-   box(g,black,0,.511,2.399,1.13,.041,.019,.008)
-   box(g,rimMat,0,.491,2.407,1.54,.009,.013)
-   for(const l of [-1,1])box(g,white,l*.16,.682,2.419,.088,.009,.009)
-   const word=lit(0xffffff,.82,{map:canvas(196,48,c=>{c.fillStyle='#acbbcc';c.font='italic bold 41px Arial';c.fillText('R8 S',4,40);c.fillStyle='#d93823';c.fillRect(113,9,14,29)}),transparent:true})
-   panel(g,word,.579,.631,2.406,.221,.054)
-   box(g,red,0,1.207,1.538,.48,.014,.016)
-   for(const k of [-1,1])pipe(g,paint,[[k*.36,.886,-2.253],[k*.44,.982,-1.61],[k*.61,.993,-1.129]],.009,14)
+   box(g,paint,0,h-.261,2.397,1.673,.04,.036,.018)
+   box(g,black,0,h-.449,2.399,1.13,.041,.019,.008)
+   box(g,rimMat,0,h-.469,2.407,1.54,.009,.013)
+   for(const l of [-1,1])box(g,white,l*.16,h-.278,2.419,.088,.009,.009)
+   const word=lit(0xffffff,.82,{map:canvas(196,48,c=>{c.fillStyle='#acbbcc';c.font='italic bold 41px Arial';c.fillText(suv?'X4 T':sport?'GT 6':'R8 S',4,40);c.fillStyle='#d93823';c.fillRect(113,9,14,29)}),transparent:true})
+   panel(g,word,.579,h-.329,2.406,.221,.054)
+   if(!suv)box(g,red,0,sport?1.075:1.207,sport?1.54:1.538,.48,.014,.016)
+   for(const k of [-1,1])pipe(g,paint,[[k*.36,h-.074,-2.253],[k*.44,h+.022,-1.61],[k*.61,h+.033,-1.129]],.009,14)
   }
  }
  bake(g)
@@ -216,13 +255,15 @@ function vehicle(type:number,hero=false,low=false){
  g.scale.set(dims[type][0]/1.88,1,truck?1.05:dims[type][1]/4.8)
  return g
 }
-export function heroCar(parent:T.Object3D){
- const g=group(parent);g.add(vehicle(0,true))
+export function heroCar(parent:T.Object3D,type=0){
+ const g=group(parent),body=vehicle(type,true)
+ const sy=type===4?.703:type===1?.923:.803,radius=type===1?.374:.346
+ g.scale.copy(body.scale);body.scale.setScalar(1);g.add(body)
  const wheels=[0,1,2].map(style=>{
   const set=group(g)
-  const one=bake(wheel(set,-.816,-1.46,.346,true,style))
+  const one=bake(wheel(set,-.816,-1.46,radius,true,style))
   for(const [x,z] of [[-.816,1.46],[.816,-1.46],[.816,1.46]]){
-   const o=one.clone();o.position.set(x,.346,z)
+   const o=one.clone();o.position.set(x,radius,z)
    if(x>0)o.scale.x=-1
    set.add(o)
   }
@@ -230,13 +271,13 @@ export function heroCar(parent:T.Object3D){
  })
  const tail=lit(0xff0e01,1.32,{...additive,opacity:.69})
  for(const k of [-1,1]){
-  panel(g,tail,k*.578,.815,2.46,1.24,.72)
-  panel(g,tail,k*.578,.815,2.46,2.8,.084)
+  panel(g,tail,k*.578,sy,2.48,1.24,.72)
+  panel(g,tail,k*.578,sy,2.48,2.8,.084)
  }
- const stop=box(g,red,0,.823,2.439,.47,.025,.006)
+ const stop=box(g,red,0,sy+.028,2.452,.47,.025,.006)
  const shade=panel(g,ao,0,.019,0,3.62,6.6);shade.rotation.x=-Math.PI/2
- const turns=[-1,1].map(k=>box(g,yellow,k*.764,.79,2.44,.128,.051,.014))
- return {g,stop,shade,tail,turns,wheels}
+ const turns=[-1,1].map(k=>box(g,yellow,k*.764,sy-.018,2.46,.128,.051,.014))
+ return {g,stop,shade,tail,turns,wheels,radius}
 }
 type Draw={b:Batch,paint:boolean}
 const colors=palette.map(c=>new T.Color(c)),redLight=new T.Color(0xff0801),orange=new T.Color(0xff7700),ice=new T.Color(0xcdedff)

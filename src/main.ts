@@ -2,7 +2,7 @@ import './style.css'
 import './garage.css'
 import {Graphics} from './render.ts'
 import {Drive,STEP,clamp,today,linkFor,fromLink,type Track,type Controls} from './sim.ts'
-import {newSettings,presets,saveSettings,type Settings} from './config.ts'
+import {chooseCar,newSettings,presets,saveSettings,type Settings} from './config.ts'
 import {Profile} from './profile.ts'
 import {AudioSystem} from './audio.ts'
 import {layout,updateHUD,type Screen,type State,pct} from './ui.ts'
@@ -27,6 +27,7 @@ function show(screen:Screen,scroll=false){
  const pos=scroll?app.querySelector('.scroll')?.scrollTop??0:0
  state.screen=screen
  graphics.garage=screen==='garage'
+ graphics.preview=screen==='challenge'?(state.mode===4?state.friend?.car:today().car):undefined
  if(screen!=='run')clear()
  app.className='state-'+screen;app.innerHTML=layout(state)
  if(pos)app.querySelector('.scroll')!.scrollTop=pos
@@ -114,6 +115,7 @@ function act(input:string){
  switch(op){
   case 'back':back();break
   case 'home':state.paused=false;show('home');break
+  case 'model':chooseCar(cfg,+key);show('garage',true);break
   case 'garage':graphics.targetAngle=0;show('garage');break
   case 'paint':cfg.paint=Number(key);saved();show('garage',true);break
   case 'turnLeft':case 'turnRight':graphics.targetAngle+=op==='turnLeft'?-.785:.785;break
@@ -126,7 +128,7 @@ function act(input:string){
   case 'go':{
    if(state.mode===4&&state.friend)start(state.friend)
    else if(state.mode===3)start(today())
-   else start({mode:state.mode,weather:cfg.weather,density:state.mode===1?Math.max(1,cfg.density):cfg.density,seed:Math.floor(Math.random()*0xffffffff)})
+   else start({mode:state.mode,car:cfg.car,weather:cfg.weather,density:state.mode===1?Math.max(1,cfg.density):cfg.density,seed:Math.floor(Math.random()*0xffffffff)})
    break
   }
   case 'resume':resume();break
@@ -189,7 +191,7 @@ function enter(){
  const focus=document.activeElement as HTMLElement
  if(focus instanceof HTMLButtonElement&&app.contains(focus))focus.click()
  else if(state.screen==='pause')resume()
- else if(state.screen==='home')act('setup')
+ else if(state.screen==='home'||state.screen==='garage')act('setup')
  else if(state.screen==='setup'||state.screen==='challenge')act(state.mode===4&&!state.friend?'setup':'go')
  else if(state.screen==='results')act('retry')
 }
@@ -321,6 +323,7 @@ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();pause();fail('
 function boot(){
  try{
   if(cfg.radio===2)cfg.radio=1
+  if(![0,1,2].includes(cfg.car))cfg.car=0
   if(!Number.isInteger(cfg.paint)||cfg.paint<0||cfg.paint>7)cfg.paint=0
   if(!Number.isInteger(cfg.wheel)||cfg.wheel<0||cfg.wheel>2)cfg.wheel=0
   graphics=new Graphics(canvas,cfg)
