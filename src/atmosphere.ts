@@ -102,8 +102,10 @@ export class Pavement{
     float p=grain(m*vec2(.004,.002));
     float pits=grain(m*.019);
     float groove=.5+.5*cos(x*3.342);
+    float tyre=abs(abs(mod(x+1.88,3.76)-1.88)-.805);
+    float tracks=(1.-smoothstep(.097,.34,tyre))*(1.-parking);
     float puddle=clamp((p-.32)*1.38+.4*pits-.13*groove,.08,1.);
-    float spec=mix(.09,.83,wet)*(.34+.75*puddle)*(.54+n.r);
+    float spec=mix(.09,.86,wet)*(.34+.75*puddle)*(.54+n.r)*(1.-.24*tracks);
     float aa=max(fwidth(x)*.75,.009);
     float borders=stripe(abs(x)-9.4,.105,aa);
     float dashed=stripe(mod(x,3.76)-1.88,.091,aa)*(1.-smoothstep(2.2,2.45,abs(mod(s,11.8)-5.9)))*(1.-step(8.,abs(x)));
@@ -119,10 +121,10 @@ export class Pavement{
     vec3 amb=mix(vec3(.124,.168,.232)+lamp*vec3(.54,.32,.159),vec3(.63,.45,.29)*sub,tunnel);
     float beam=smoothstep(1.5,5.,f)*(1.-smoothstep(20.,70.,f));
     float cone=1.-smoothstep(.93,2.8+max(f,0.)*.26,abs(lateral));
-    float power=beam*cone*head*2.38;
+    float power=beam*cone*head*(2.18+.2*smoothstep(0.,2.8,abs(lateral)));
     vec3 base=mix(vec3(.067,.079,.096)*(.54+n.r*.9+pits*.35),vec3(.60,.644,.674)*(.72+n.r*.51),paint);
     vec3 col=base*(amb+vec3(.64,.8,1.)*power)*edge;
-    col*=1.+(n.r-.5)*.88+(p-.5)*.22;
+    col*=1.+(n.r-.5)*.88+(p-.5)*.22-.102*tracks;
     // Planar reflection distorted on two scales by the grain and pooled water.
     vec2 uv=reflected.xy/reflected.w*.5+.5;
     vec2 jitter=(n.gb-.5)*vec2(.012,.098)+(texture2D(grit,m*vec2(.023,.062)).gb-.5)*vec2(.006,.033);
@@ -147,9 +149,13 @@ export class Pavement{
        col+=vec3(1.32,.012,.004)*light*l.w*spec*(.72+n.g);
       }
       if(parking<.5){
-       float line=abs(abs(x)-min(8.15,abs(x)+.95));
-       float streak=exp(-line*1.7)*(.58+.42*cos(s*.19634));
-       col+=vec3(1.,.56,.245)*spec*streak*(.38+n.b);
+       float line=abs(abs(x)-8.03+(pits-.5)*.53);
+       float streak=exp(-line*1.88)*(.53+.47*cos(s*.19634));
+       col+=vec3(1.,.59,.249)*spec*streak*(.36+n.b)*(1.-tunnel*.72);
+       if(f< -2. && f> -8.){
+        float band=abs(abs(lateral)-.615+jitter.x*42.);
+        col+=vec3(1.,.012,.003)*spec*exp(-band*4.3)*smoothstep(2.1,2.7,-f)*(1.-smoothstep(2.95,7.3,-f));
+       }
       }
     }
     float fog=1.-exp(-mist*mist*dist*dist);
@@ -176,15 +182,16 @@ export class Pavement{
   }
   u.parking.value=+menu;u.wet.value=menu||d.track.weather===0?1:d.track.weather===2?.26:.09
   u.fogCol.value.copy(fog.color);u.mist.value=fog.density;u.refl.value=cfg.reflections;u.tunnel.value=menu?0:zone(d.s,k).tunnel
-  u.head.value=+d.lamps;u.axis.value=menu?0:tangent(d.s,k)+d.side*.011
+  u.head.value=menu?1:+d.lamps;u.axis.value=menu?0:tangent(d.s,k)+d.side*.011
   const lights:T.Vector4[]=u.taillights.value
   lights.forEach(l=>l.w=0)
   if(menu){
    u.car.value.set(0,0,0)
    const ca=Math.cos(rotation),sa=Math.sin(rotation)
    u.axis.value=-rotation
-   lights[0].set(-.58*ca+2.44*sa,2.44*ca+.58*sa,0,1.9)
-   lights[1].set(.58*ca+2.44*sa,2.44*ca-.58*sa,0,1.9)
+   const shine=1.89*clamp((ca*.78-sa*.625)*1.5)
+   lights[0].set(-.58*ca+2.44*sa,2.44*ca+.58*sa,0,shine)
+   lights[1].set(.58*ca+2.44*sa,2.44*ca-.58*sa,0,shine)
   }else{
    u.car.value.set(pathX(d.s,k)+d.x,pathY(d.s,k),-d.s)
    let i=0

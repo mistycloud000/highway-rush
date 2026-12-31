@@ -93,14 +93,52 @@ const neon=lit(0xffffff)
 const wall=pbr(0xffffff,.68,.09)
 const tree=lit(0xffffff,.91,{map:treeTex,alphaTest:.4,side:T.DoubleSide})
 const win=new T.BoxGeometry()
+const ceramic=lit(0xffffff,.82,{map:canvas(1024,768,c=>{
+ const r=rng(968)
+ c.fillStyle='#18202a';c.fillRect(0,0,1024,768)
+ for(let row=0;row<32;row++)for(let j=0;j<20;j++){
+  const band=row===19||row===20,lower=row>=25
+  const p=.73+.18*Math.cos(j*.314)+.085*r()
+  const tone=band?[31,75,97]:lower?[39,44,55]:[127,126,126]
+  c.fillStyle='rgb('+tone.map(n=>Math.floor(p*n)).join(',')+')'
+  c.fillRect(j*51.2,row*24,50,23)
+  c.fillStyle='rgba(255,244,198,.22)';c.fillRect(j*51.2,row*24,50,1)
+ }
+ const shade=c.createLinearGradient(0,0,0,768)
+ shade.addColorStop(0,'#050d18db');shade.addColorStop(.33,'#21160a1a');shade.addColorStop(.56,'#09152730');shade.addColorStop(.8,'#0d131b89');shade.addColorStop(1,'#080d19dd')
+ c.fillStyle=shade;c.fillRect(0,0,1024,768)
+ const pool=c.createRadialGradient(515,315,14,515,315,440)
+ pool.addColorStop(0,'#f9c77859');pool.addColorStop(1,'#ffb04a00')
+ c.fillStyle=pool;c.fillRect(0,0,1024,768)
+})})
+const roofPanel=lit(0xffffff,.79,{map:canvas(1024,512,c=>{
+ c.fillStyle='#1b2029';c.fillRect(0,0,1024,512)
+ for(let j=0;j<64;j++){
+  c.fillStyle='#32343b';c.fillRect(j*16,0,13,512)
+  c.fillStyle='#47464b';c.fillRect(j*16,0,2,512)
+ }
+ for(const x of [198,826]){
+  const gr=c.createLinearGradient(x-164,0,x+164,0)
+  gr.addColorStop(0,'#ffc07500');gr.addColorStop(.5,'#ffca85a8');gr.addColorStop(1,'#ffc07500')
+  c.fillStyle=gr;c.fillRect(x-164,0,328,512)
+ }
+ for(const y of [0,250,506]){c.fillStyle='#101828';c.fillRect(0,y,1024,7)}
+})})
+const arrowMat=lit(0xffffff,2.1,{map:canvas(128,128,c=>{
+ c.fillStyle='#020609';c.fillRect(0,0,128,128)
+ c.strokeStyle='#27eb7e';c.lineWidth=11;c.beginPath();c.moveTo(64,20);c.lineTo(64,104);c.moveTo(23,61);c.lineTo(64,104);c.lineTo(105,61);c.stroke()
+})})
 export class World{
  root:T.Group
- solid:Batch;light:Batch;glow:Batch;blocks:Batch;trees:Batch;signs:Batch[]
+ solid:Batch;light:Batch;glow:Batch;blocks:Batch;trees:Batch;signs:Batch[];walls:Batch;roof:Batch;arrows:Batch
  last=NaN;seed=-1;lastRange=0;menu:boolean
  constructor(parent:T.Scene,menu=false){
   const root=this.root=group(parent);this.menu=menu
   const size=menu?.25:1
-  this.solid=new Batch(root,cube,wall,Math.ceil(3100*size))
+  this.solid=new Batch(root,cube,wall,Math.ceil(4600*size))
+  this.walls=new Batch(root,cube,ceramic,224)
+  this.roof=new Batch(root,cube,roofPanel,112)
+  this.arrows=new Batch(root,quad,arrowMat,66)
   this.light=new Batch(root,cube,neon,Math.ceil(2500*size))
   this.glow=new Batch(root,quad,lampMaterial,menu?120:520)
   this.blocks=new Batch(root,win,facade,menu?290:480)
@@ -108,7 +146,7 @@ export class World{
   this.signs=boards.map(m=>new Batch(root,quad,m,14))
   if(menu)this.parking()
  }
- flush(){for(const b of [this.solid,this.light,this.glow,this.blocks,this.trees,...this.signs])b.flush()}
+ flush(){for(const b of [this.solid,this.light,this.glow,this.blocks,this.trees,this.roof,this.walls,this.arrows,...this.signs])b.flush()}
  tower(x:number,z:number,w:number,h:number,t:number,base=0,depth=w*.86){
   const tone=facades[t%6]
   if(t===6){
@@ -140,6 +178,28 @@ export class World{
    this.tower(x+dx*scale,z+dz*scale,w*scale,h*scale,t,-11)
   }
  }
+ // A floodlit, stepped post-war high-rise on the opposite bank.
+ riverside(x:number,z:number){
+  const tone=col(0xffd0a0,1.35),cornice=col(0xffb360,1.16)
+  const tier=(cx:number,w:number,y:number,h:number,depth:number)=>{
+   this.blocks.add(cx,y+h/2,z,w,h,depth,0,0,0,tone)
+   this.light.add(cx,y+h,z,w+.8,.36,depth+.72,0,0,0,cornice)
+   for(const l of [-1,1]){
+    this.light.add(cx+l*w*.437,y+h*.482,z+depth*.51,.43,h*.95,.3,0,0,0,cornice)
+    this.solid.add(cx+l*w*.5,y+h*.5,z+.1,.88,h+.86,depth+.72,0,0,0,pearl)
+   }
+  }
+  tier(x,96,-12,28,21);tier(x,46,16,19,24);tier(x,28,35,27,19)
+  for(const l of [-1,1]){
+   tier(x+36*l,13,16,10,16)
+   tier(x+18*l,7,35,7,11)
+   this.light.add(x+18*l,45,z,.68,6,.68,0,0,0,cornice)
+  }
+  for(let i=0;i<5;i++)tier(x,22-i*4,62+i*3,3,14-i*2.7)
+  this.light.add(x,87,z,.69,22,.69,0,0,0,bulb)
+  this.light.add(x,98,z,1.83,1.98,1.8,0,0,0,ruby)
+  this.glow.add(x,98,z+1,12,12,1,0,0,0,col(0xff1a19,1.5))
+ }
  parking(){
   this.root.rotation.y=-.59
   const r=rng(97)
@@ -148,7 +208,8 @@ export class World{
    this.blocks.add(x,h*.5-11,z,w,h,w*.85,0,0,0,facades[i%6])
    if(i%4===0)this.light.add(x,h-10.7,z,w+.15,.49,w*.85,0,0,0,i%8===0?ice:amber)
   }
-  this.skyline(19,-239,.77)
+  this.skyline(19,-249,.71)
+  this.riverside(-59,-207)
   for(let i=-20;i<=20;i++){
    const x=i*2.1
    this.solid.add(x,.47,-12,.067,.94,.078,0,0,0,steel)
@@ -157,6 +218,11 @@ export class World{
     this.light.add(x,.19,-11.74,1.8,.034,.04,0,0,0,ice)
     this.glow.add(x,.22,-11.71,2,.96,1,0,0,0,col(0x6ab7ff,.48))
    }
+  }
+  for(let j=-19;j<=19;j++){
+   const h=7+r()*9
+   this.blocks.add(j*7.8,h*.5-5,-82-r()*5,7,h,9,0,0,0,facades[Math.abs(j)%6])
+   this.light.add(j*7.8,h-4.9,-80,6,.11,4,0,0,0,j%3?amber:ice)
   }
   for(const y of [.35,.58,.93])this.solid.add(0,y,-12,84,.055,.067,0,0,0,steel)
   for(const x of [-11,7.3,16]){
@@ -186,8 +252,15 @@ export class World{
      solid.add(xx,my+.862,-q,.238,.114,len,yaw,pitch,0,pearl)
      light.add(xx-l*.209,my+.53,-q,.033,.1,.26,yaw,pitch,0,l===1?amber:ruby)
      if(tunnel){
-      solid.add(xx+l*.42,my+3.49,-q,.68,7.3,len+.04,yaw,pitch,0,stone)
+      this.walls.add(xx+l*.42,my+3.49,-q,.68,7.3,len+.05,yaw,pitch)
       solid.add(xx-l*.255,my+5.61,-q,1.82,3.14,len+.19,yaw,pitch,l*.63,steel)
+      solid.add(xx-l*.091,my+3.93,-q,.417,.33,len+.075,yaw,pitch,0,dark)
+      if(j===2&&i%2===0){
+       solid.add(xx-l*.11,my+2.01,-q,.257,2.48,1.16,yaw,0,0,dark)
+       solid.add(xx-l*.28,my+1.93,-q,.108,2.24,1.01,yaw,0,0,col(0x075546))
+       light.add(xx-l*.28,my+3.37,-q,.13,.26,1.17,yaw,0,0,col(0x51ff98,1.63))
+       glow.add(xx-l*.32,my+3.3,-q+.63,1.7,1.29,1,yaw,0,0,col(0x42ff9c,.34))
+      }
       solid.add(xx,my+1.31,-q,.251,.249,len,yaw,pitch,0,dark)
       light.add(xx-l*.17,my+1.65,-q,.18,.086,len,yaw,pitch,0,amber)
       solid.add(xx-l*.076,my+3.5,-q,.19,5.8,.16,yaw,0,0,steel)
@@ -205,12 +278,19 @@ export class World{
      }
     }
     if(tunnel){
-     solid.add(mx,my+6.53,-q,22.1,.71,len+.2,yaw,pitch,0,dark)
+     this.roof.add(mx,my+6.53,-q,22.1,.71,len+.2,yaw,pitch)
+     if(j===1&&i%3===0){
+      solid.add(mx,my+5.48,-q,20,.164,.16,yaw,0,0,dark)
+      for(let lane=-2;lane<=2;lane++){
+       const off=lane*3.76
+       this.arrows.add(mx+off,my+5.16,-q-off*Math.sin(yaw)+.15,.84,.84,1,yaw)
+      }
+     }
      solid.add(mx,my+6.07,-q,21,.18,.28,yaw,0,0,steel)
     }
    }
    if(tunnel){
-    if(i%4===0)this.signs[6].add(x,y+4.82,z,5,1.58,1,a)
+    if(i%4===0&&i%3!==0)this.signs[6].add(x,y+4.82,z,5,1.58,1,a)
     if(zone(s-16,k).type!==2){
      solid.add(x,y+8.7,z,67,5.2,4,a,0,0,stone)
      for(const l of [-1,1])solid.add(x+l*22,y+4,z,22,9,4,a,0,0,stone)
@@ -277,6 +357,17 @@ export class World{
     solid.add(x+l*16,y+3.9,z,.4,8,.4,a,0,0,dark)
     this.signs[10+Math.floor(3*r())].add(x+l*16,y+7.2,z+.66,10.7,3.61,1,-l*.47)
    }
+   if(area.bridge){
+    for(const l of [-1,1]){
+     const px=x+l*(63+r()*34)
+     this.blocks.add(px,y+3,z,32,14+r()*9,31,0,0,0,facades[Math.abs(i)%6])
+     light.add(px,y+.1,z,.23,.54,31,0,0,0,bulb)
+     for(let j=0;j<3;j++){
+      light.add(px-l*16.1,y+1,z+j*9,.52,.57,.53,0,0,0,amber)
+      glow.add(px-l*16.6,y+1,z+j*9+1,5,4,1,a,0,0,warm)
+     }
+    }
+   }
    if(area.bridge&&i%4===0){
     for(const l of [-1,1]){
      light.add(x+l*11.8,y+27.65,z,.52,.48,.52,a,0,0,ruby)
@@ -293,6 +384,8 @@ export class World{
     light.add(x,y+6.34,z+.79,23,.131,1,.32,0,0,bulb)
    }
   }
+  const shore=Math.floor((d.s+900)/5400)*5400+1008
+  if(shore>d.s-116&&shore<d.s+range+160)this.riverside(pathX(shore,k)-79,-shore)
   for(let i=Math.floor(d.s/720)-1;i<=Math.floor(d.s/720)+1;i++){
    const s=i*720+376
    if(s<d.s-160||s>d.s+range+220||zone(s,k).type===2)continue

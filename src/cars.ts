@@ -19,7 +19,24 @@ const taxi=lit(0xffffff,1,{map:canvas(256,64,c=>{
  c.fillStyle='#ffad13';c.fillRect(0,0,256,64);c.fillStyle='#13161c'
  for(let i=0;i<10;i++)c.fillRect(i*26,i%2*32,26,32)
 })})
-export const heroPaint=pbr(0x526683,.217,.73,{envMapIntensity:1.54,side:T.DoubleSide})
+export const heroPaint=new T.MeshPhysicalMaterial({color:0x526683,roughness:.243,metalness:.71,clearcoat:1,clearcoatRoughness:.164,envMapIntensity:1.28,side:T.DoubleSide})
+const wetPaint={value:1}
+export function paintWetness(wet:number){wetPaint.value=wet}
+heroPaint.onBeforeCompile=shader=>{
+ shader.uniforms.uWet=wetPaint
+ shader.vertexShader='varying vec3 vMetal;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vMetal=position;')
+ shader.fragmentShader='uniform float uWet; varying vec3 vMetal;\n'+shader.fragmentShader.replace('#include <clearcoat_normal_fragment_maps>',`
+  #include <clearcoat_normal_fragment_maps>
+  #ifdef USE_CLEARCOAT
+   vec2 p=vec2(vMetal.x+vMetal.z*.413,vMetal.y+vMetal.z*.807)*122.;
+   vec2 id=floor(p);
+   float rand=fract(sin(dot(mod(id,211.),vec2(12.9898,78.233)))*43758.55);
+   vec2 bead=fract(p)-.5+vec2(rand-.5,fract(rand*69.)-.5)*.53;
+   float coverage=1.-smoothstep(.024,.062,dot(bead,bead));
+   float mask=uWet*coverage*step(.69,rand)*(1.-smoothstep(.48,1.6,length(fwidth(p))));
+   clearcoatNormal=normalize(clearcoatNormal+vec3(bead*mask*2.1,0.));
+  #endif`)
+}
 const shell=pbr(0xffffff,.29,.64,{side:T.DoubleSide})
 const rimFinishes=[alloy,pbr(0x31343e,.3,.74),pbr(0xcd904f,.259,.81)]
 function wheel(g:T.Group,x:number,z:number,r:number,hero:boolean,style=0){
@@ -212,7 +229,20 @@ function vehicle(type:number,hero=false,low=false){
  if(!low){
   box(g,black,0,h-.364,-2.389,.686,.303,.062,.025)
   box(g,black,0,.346,-2.403,1.49,.174,.056,.025)
-  if(hero)for(let j=-8;j<=8;j++)box(g,rims,j*.037,h-.359,-2.423,.014,.268,.013)
+  if(hero){
+   for(let j=-8;j<=8;j++)box(g,rims,j*.037,h-.359,-2.423,.014,.268,.013)
+   const front=suv?-2.481:-2.447
+   const frame=ring(g,alloy,0,h-.346,front,.068,.008);frame.scale.y=.74
+   pipe(g,alloy,[[-.045,h-.369,front],[.005,h-.312,front],[.046,h-.369,front]],.009,4)
+   for(let j=-2;j<3;j++)box(g,rims,0,.353+j*.028,-2.433,1.44,.005,.009)
+   for(const l of [-1,1]){
+    box(g,trim,l*.627,.354,-2.434,.292,.172,.022,.018)
+    for(let j=-1;j<2;j++)box(g,rimMat,l*.627,.351+j*.033,-2.451,.244,.011,.014)
+    pipe(g,white,[[l*.81,h-.249,-2.415],[l*.75,h-.335,-2.419],[l*.417,h-.336,-2.42]],.009,10)
+   }
+   const tag=panel(g,plate,0,.348,-2.462,.508,.113);tag.rotation.y=Math.PI
+   box(g,black,0,.35,-2.448,.544,.139,.014,.006)
+  }
   box(g,trim,0,h-.36,2.396,.566,.161,.037,.017)
   panel(g,plate,0,h-.36,2.421,.509,.113)
   const e=ring(g,alloy,0,h-.163,2.417,.055,.008,TAU,hero?32:10);e.scale.y=.69
@@ -274,10 +304,17 @@ export function heroCar(parent:T.Object3D,type=0){
   panel(g,tail,k*.578,sy,2.48,1.24,.72)
   panel(g,tail,k*.578,sy,2.48,2.8,.084)
  }
+ const beams=group(g)
+ const fog=lit(0xc9e6ff,.98,{...additive,side:T.FrontSide,opacity:.6})
+ for(const k of [-1,1]){
+  const y=sy-.113
+  panel(beams,fog,k*.598,y,-2.457,1.25,1.04).rotation.y=Math.PI
+  panel(beams,fog,k*.598,y,-2.472,2.3,.064).rotation.y=Math.PI
+ }
  const stop=box(g,red,0,sy+.028,2.452,.47,.025,.006)
  const shade=panel(g,ao,0,.019,0,3.62,6.6);shade.rotation.x=-Math.PI/2
  const turns=[-1,1].map(k=>box(g,yellow,k*.764,sy-.018,2.46,.128,.051,.014))
- return {g,stop,shade,tail,turns,wheels,radius}
+ return {g,stop,shade,tail,turns,wheels,radius,beams}
 }
 type Draw={b:Batch,paint:boolean}
 const colors=palette.map(c=>new T.Color(c)),redLight=new T.Color(0xff0801),orange=new T.Color(0xff7700),ice=new T.Color(0xcdedff)

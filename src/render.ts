@@ -2,7 +2,7 @@ import * as T from 'three'
 import {group,envMap,mesh,pbr,box,lit} from './art.ts'
 import {Drive,specFor,damp,grade,pathX,pathY,zone,tangent,clamp} from './sim.ts'
 import {Pavement,Sky,skyColors} from './atmosphere.ts'
-import {heroCar,Fleet,heroPaint} from './cars.ts'
+import {heroCar,Fleet,heroPaint,paintWetness} from './cars.ts'
 import {World} from './city.ts'
 import {Cockpit} from './cabin.ts'
 import {Finish,Rain,target} from './post.ts'
@@ -124,7 +124,7 @@ export class Graphics{
   this.rim.intensity=menu?2.65:1.05
   this.spot.position.set(menu?3:x-1,menu?4.3:y+6,menu?-1.5:z-4)
   this.spot.intensity=menu?96:31+Math.cos(s*.19635)*18
-  this.parkingLight.intensity=menu?102:0
+  this.parkingLight.intensity=menu?85:0
   this.plaza.root.visible=menu;this.city.root.visible=this.traffic.visible=!menu
   this.hero.g.visible=menu||third;this.hood.visible=!menu&&this.view===1
   const [paint,rim]=car===c.car?[c.paint,c.wheel]:this.appearance
@@ -142,6 +142,8 @@ export class Graphics{
    const vehicle=third?this.hero.g:this.hood
    vehicle.position.set(x,y+.014+(third?0:model.eye-1.254),z);vehicle.rotation.set(slope+d.pitch,steer,d.roll,'YXZ')
   }
+  this.hero.beams.visible=menu||d.lamps
+  paintWetness(rain)
   this.hero.shade.visible=c.shadows;this.hero.stop.visible=!menu&&d.accel< -3;this.hero.tail.opacity=this.hero.stop.visible?1:.64
   this.hero.turns.forEach((v,i)=>v.visible=!menu&&d.blink===(i?1:-1))
   this.ground.update(d,menu,c,fog,this.angle)
